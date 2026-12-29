@@ -4,10 +4,13 @@
   window.__deviceLabeler = true;
 
   const ID = "device-labeler";
+  const STORAGE_KEY = "device-labeler-printer";
+  const DEFAULT_PRINTER = new URL(import.meta.url).searchParams.get("printer");
+  const PRINTER_PLATFORMS = ["niimbot", "escpos_printer"];
   const DEVICE_PATH = /^\/config\/devices\/device\/([^/?#]+)/;
   const TEXT = {
     en: {
-      print: "Print label", preview: "Preview", printing: "Printing…", loading: "Loading…",
+      printer: "Printer", print: "Print label", preview: "Preview", printing: "Printing…", loading: "Loading…",
       done: "Label sent", failed: "Failed", close: "Close",
       shortener_failed: "The short link failed. The QR code contains the full URL.",
       no_url: "No QR code: Home Assistant has no URL configured.",
@@ -15,7 +18,7 @@
       roll: "size of the roll in the printer", settings: "size from the settings",
     },
     nl: {
-      print: "Label printen", preview: "Voorbeeld", printing: "Printen…", loading: "Laden…",
+      printer: "Printer", print: "Label printen", preview: "Voorbeeld", printing: "Printen…", loading: "Laden…",
       done: "Label verstuurd", failed: "Mislukt", close: "Sluiten",
       shortener_failed: "De korte link is mislukt. De QR-code bevat de volledige URL.",
       no_url: "Geen QR-code: Home Assistant heeft geen URL ingesteld.",
@@ -32,6 +35,11 @@
     :host { position: fixed; z-index: 5; display: flex; gap: 8px;
       right: calc(16px + env(safe-area-inset-right));
       bottom: calc(16px + env(safe-area-inset-bottom)); font-family: var(--ha-font-family-body, Roboto, sans-serif); }
+    select { max-width: 180px; min-height: 40px; padding: 8px 12px; border-radius: 20px; font: 14px/20px inherit;
+      font-family: inherit; border: 1px solid var(--primary-color); cursor: pointer; text-overflow: ellipsis;
+      background: var(--card-background-color, #fff); color: var(--primary-text-color); }
+    select:focus-visible { outline: 2px solid var(--primary-text-color); outline-offset: 2px; }
+    @media (max-width: 600px) { :host { left: 16px; flex-wrap: wrap; justify-content: flex-end; } }
     button { font: 500 14px/20px inherit; font-family: inherit; min-height: 40px; padding: 8px 16px; border-radius: 20px;
       border: 1px solid var(--primary-color); cursor: pointer;
       background: var(--card-background-color, #fff); color: var(--primary-color); }
@@ -44,9 +52,39 @@
     img { display: block; width: 480px; max-width: 100%; image-rendering: pixelated; border: 1px solid var(--divider-color, #ccc); }
     .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }`;
 
-  async function callPrint(device, preview) {
+  function printers() {
+    const hass = getHass();
+    const ids = new Set(Object.values(hass.entities || {})
+      .filter((entity) => PRINTER_PLATFORMS.includes(entity.platform) && entity.device_id)
+      .map((entity) => entity.device_id));
+    return [...ids].map((id) => hass.devices?.[id]).filter(Boolean)
+      .map((item) => ({ id: item.id, name: item.name_by_user || item.name || item.id }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  // The last choice in this browser, as long as that printer still exists.
+  function currentPrinter() {
+    let stored = null;
+    try { stored = localStorage.getItem(STORAGE_KEY); } catch { /* storage is blocked */ }
+    return printers().some((item) => item.id === stored) ? stored : DEFAULT_PRINTER;
+  }
+
+  function makePrinterSelect() {
+    const list = printers();
+    if (list.length < 2) return null;
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", t("printer"));
+    for (const item of list) select.append(new Option(item.name, item.id));
+    select.value = currentPrinter();
+    select.addEventListener("change", () => {
+      try { localStorage.setItem(STORAGE_KEY, select.value); } catch { /* storage is blocked */ }
+    });
+    return select;
+  }
+
+  async function callPrint(device, printer, preview) {
     const result = await getHass().callService(
-      "device_labeler", "print", { device_id: [device], preview }, undefined, false, true);
+      "device_labeler", "print", { device_id: [device], printer, preview }, undefined, false, true);
     return result.response.labels[0];
   }
 
@@ -83,13 +121,13 @@
     if (result !== label) setTimeout(() => { button.textContent = label; }, 2500);
   }
 
-  async function print(device) {
-    const label = await callPrint(device, false);
+  async function print(device, printer) {
+    const label = await callPrint(device, printer, false);
     if (label.warning) notify(t(label.warning));
     return t("done");
   }
 
-  function showPreview(root, device, label) {
+  function showPreview(root, device, printer, label) {
     const dialog = document.createElement("dialog");
     dialog.setAttribute("aria-label", t("preview"));
     const image = document.createElement("img");
@@ -109,7 +147,7 @@
     const close = makeButton(t("close"), false, () => dialog.close());
     close.dataset.close = "";
     const printButton = makeButton(t("print"), true, () =>
-      run(root, printButton, t("printing"), () => print(device)));
+      run(root, printButton, t("printing"), () => print(device, printer)));
     actions.append(close, printButton);
     dialog.append(actions);
     dialog.addEventListener("close", () => dialog.remove());
@@ -130,13 +168,16 @@
     const root = host.attachShadow({ mode: "open" });
     const css = document.createElement("style");
     css.textContent = style;
+    const select = makePrinterSelect();
+    const chosen = () => select?.value || DEFAULT_PRINTER;
     const previewButton = makeButton(t("preview"), false, () =>
       run(root, previewButton, t("loading"), async () => {
-        showPreview(root, device, await callPrint(device, true));
+        const printer = chosen();
+        showPreview(root, device, printer, await callPrint(device, printer, true));
       }));
     const printButton = makeButton(t("print"), true, () =>
-      run(root, printButton, t("printing"), () => print(device)));
-    root.append(css, previewButton, printButton);
+      run(root, printButton, t("printing"), () => print(device, chosen())));
+    root.append(css, ...(select ? [select] : []), previewButton, printButton);
     document.body.append(host);
   }
 

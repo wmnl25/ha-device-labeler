@@ -50,6 +50,31 @@ def _fit(line: Line, start: int, minimum: int, width: int):
     return text, font
 
 
+def _sizes(count: int, height: int) -> tuple[int, int]:
+    """Return the start and minimum font size for this number of lines."""
+    scale = height / _BASE_HEIGHT
+    row_height = (height - 2 * round(4 * scale)) / count
+    start = round(min(_START_SIZES[min(count, len(_START_SIZES)) - 1] * scale, row_height * 0.85))
+    return start, min(start, round(_MIN_SIZE * scale))
+
+
+def _wrap_name(lines: list[Line], width: int, height: int) -> list[Line]:
+    """Split a long name over two lines if that makes it larger or complete."""
+    if not lines or lines[0].field != "name" or " " not in lines[0].text:
+        return lines
+    name, words = lines[0].text, lines[0].text.split()
+    halves = [(" ".join(words[:i]), " ".join(words[i:])) for i in range(1, len(words))]
+    measure = _font(_BOLD, 20).getlength
+    best = min(halves, key=lambda half: max(map(measure, half)))
+    text, font = _fit(lines[0], *_sizes(len(lines), height), width)
+    split = [_fit(Line("name", half), *_sizes(len(lines) + 1, height), width) for half in best]
+    size = min(part[1].size for part in split)
+    complete = tuple(part[0] for part in split) == best
+    if (text != name and complete) or size > font.size:
+        return [Line("name", half) for half in best] + lines[1:]
+    return lines
+
+
 def _qr_layout(qr_text: str, size: tuple[int, int]):
     """Return the QR matrix, dots per module and where the text can start."""
     width, height = size
@@ -90,10 +115,9 @@ def render_label(lines: list[Line], qr_text: str | None, size: tuple[int, int]) 
         left = text_left
 
     if lines:
+        lines = _wrap_name(lines, width - left - margin, height)
         row_height = (height - 2 * margin) / len(lines)
-        start = _START_SIZES[min(len(lines), len(_START_SIZES)) - 1]
-        start = round(min(start * scale, row_height * 0.85))
-        minimum = min(start, round(_MIN_SIZE * scale))
+        start, minimum = _sizes(len(lines), height)
         for index, line in enumerate(lines):
             text, font = _fit(line, start, minimum, width - left - margin)
             y = margin + row_height * (index + 0.5)

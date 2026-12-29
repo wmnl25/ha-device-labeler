@@ -1,15 +1,19 @@
+import asyncio
+import sys
 from base64 import b64decode
+from contextlib import asynccontextmanager
 from io import BytesIO
+from types import ModuleType, SimpleNamespace
 
 import pytest
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 from PIL import Image
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
 from custom_components.device_labeler.const import DOMAIN
-from custom_components.device_labeler.label import Line, qr_fits, render_label
+from custom_components.device_labeler.label import Line, _wrap_name, qr_fits, render_label
 
 BASE = {"fields": ["name", "mac", "ieee", "model"], "qr": True, "base_url": "https://ha.example.com"}
 
@@ -163,3 +167,76 @@ def test_qr_fits():
     assert not qr_fits(url, (120, 96), True)
     assert not qr_fits(url, (240, 64), True)
     assert qr_fits("HTTPS://S.EXAMPLE.COM/AB2CD", (240, 64), True)
+
+
+@pytest.fixture
+def escpos(monkeypatch):
+    """Stand-in for the parts of the ESC/POS integration that stickers use."""
+    sent = []
+
+    class Link:
+        status = b"\x00"
+
+        async def query(self, command, accepts):
+            assert accepts(self.status)
+            return self.status
+
+        async def write(self, data):
+            sent.append(data)
+
+        async def request(self, command, accepts, timeout):
+            sent.append(command)
+            assert accepts(b"OK")
+
+    @asynccontextmanager
+    async def open_ble_printer(hass, mac, timeout, profile):
+        assert (mac, profile) == ("AA:BB:CC:DD:EE:FF", "profile")
+        yield Link()
+
+    base = "custom_components.escpos_printer"
+    for name in (base, base + ".capabilities", base + ".printer"):
+        monkeypatch.setitem(sys.modules, name, ModuleType(name))
+    profiles = ModuleType("p")
+    profiles.get_ble_profiles = lambda: {"luckprinter_384": "profile"}
+    transport = ModuleType("t")
+    transport.BLE_ERRORS, transport.open_ble_printer = (OSError, TimeoutError), open_ble_printer
+    monkeypatch.setitem(sys.modules, base + ".capabilities.ble_profiles", profiles)
+    monkeypatch.setitem(sys.modules, base + ".printer.ble_transport", transport)
+    return SimpleNamespace(sent=sent, link=Link)
+
+
+async def sticker_setup(hass):
+    printer, device, _ = await setup(
+        hass, "escpos_printer", fichero_paper="stickers", fichero_height=15)
+    owner = hass.config_entries.async_entries("escpos_printer")[0]
+    hass.config_entries.async_update_entry(
+        owner, data={"ble_profile": "luckprinter_384", "bt_mac": "AA:BB:CC:DD:EE:FF"})
+    owner.runtime_data = SimpleNamespace(adapter=SimpleNamespace(_lock=asyncio.Lock()))
+    return device
+
+
+async def test_stickers(hass, escpos):
+    device = await sticker_setup(hass)
+    label = (await call(hass, device_id=device.id))["labels"][0]
+    picture = escpos.sent.pop(4)
+    assert [item.hex() for item in escpos.sent] == [
+        "10ff8400", "10fff103", "00" * 12, "1f1151", "1d0c", "1f1150", "10fff145"]
+    assert picture[:8].hex() == "1d76300030007800" and len(picture) == 8 + 48 * 120
+    black = png(label["image"]).convert("L").histogram()[0]
+    assert sum(byte.bit_count() for byte in picture[8:]) == black > 0
+
+
+async def test_stickers_paper_out(hass, escpos):
+    device = await sticker_setup(hass)
+    escpos.link.status = b"\x04"
+    with pytest.raises(HomeAssistantError):
+        await call(hass, device_id=device.id)
+    assert not escpos.sent
+
+
+def test_long_name_wraps():
+    lines = [Line("name", "Temperatuursensor café zolder"), Line("ieee", "0x1")]
+    wrapped = _wrap_name(lines, 150, 96)
+    assert [line.text for line in wrapped] == ["Temperatuursensor", "café zolder", "0x1"]
+    short = [Line("name", "Lamp hal"), Line("ieee", "0x1")]
+    assert _wrap_name(short, 150, 96) == short

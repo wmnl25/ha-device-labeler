@@ -18,6 +18,7 @@ from homeassistant.helpers import selector as sel
 from .const import (
     CONF_BASE_URL,
     CONF_FICHERO_HEIGHT,
+    CONF_FICHERO_PAPER,
     CONF_FIELDS,
     CONF_HEIGHT,
     CONF_LENGTH,
@@ -28,6 +29,8 @@ from .const import (
     DEFAULT_FIELDS,
     DOMAIN,
     FIELDS,
+    PAPER_CONTINUOUS,
+    PAPER_STICKERS,
     PRINTER_DOMAINS,
     SIZE_DEFAULTS,
 )
@@ -61,6 +64,13 @@ SCHEMA = vol.Schema(
         vol.Required(CONF_QR, default=True): sel.BooleanSelector(),
         vol.Required(CONF_LENGTH, default=SIZE_DEFAULTS[CONF_LENGTH]): _mm(10, 200),
         vol.Required(CONF_HEIGHT, default=SIZE_DEFAULTS[CONF_HEIGHT]): _mm(6, 12),
+        vol.Required(CONF_FICHERO_PAPER, default=PAPER_CONTINUOUS): sel.SelectSelector(
+            sel.SelectSelectorConfig(
+                options=[PAPER_CONTINUOUS, PAPER_STICKERS],
+                mode=sel.SelectSelectorMode.LIST,
+                translation_key="fichero_paper",
+            )
+        ),
         vol.Required(CONF_FICHERO_HEIGHT, default=SIZE_DEFAULTS[CONF_FICHERO_HEIGHT]): _mm(10, 100),
         vol.Optional(CONF_BASE_URL): _URL,
         vol.Optional(CONF_SHORTENER_URL): _URL,

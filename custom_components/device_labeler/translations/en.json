@@ -12,7 +12,8 @@
           "shortener_token": "Shortener API token",
           "label_length": "Label length if the roll is unknown",
           "label_height": "Label height if the roll is unknown",
-          "fichero_height": "Label height on a Fichero"
+          "fichero_height": "Fichero label height",
+          "fichero_paper": "Paper in the Fichero"
         },
         "data_description": {
           "printer": "A Niimbot printer or an ESC/POS Thermal Printer (Fichero) device.",
@@ -20,7 +21,8 @@
           "base_url": "Leave empty to use the external URL of Home Assistant.",
           "shortener_url": "Optional. Your own Cloudflare Worker for short links.",
           "label_length": "A Niimbot printer normally reads the size from the roll. This applies to rolls without a recognized chip.",
-          "fichero_height": "The width is always 48 mm."
+          "fichero_height": "The width is always 48 mm.",
+          "fichero_paper": "Choose stickers to stop at the gap after each label. Enter the height of the sticker below."
         }
       }
     },
@@ -43,7 +45,8 @@
           "shortener_token": "Shortener API token",
           "label_length": "Label length if the roll is unknown",
           "label_height": "Label height if the roll is unknown",
-          "fichero_height": "Label height on a Fichero"
+          "fichero_height": "Fichero label height",
+          "fichero_paper": "Paper in the Fichero"
         },
         "data_description": {
           "printer": "A Niimbot printer or an ESC/POS Thermal Printer (Fichero) device.",
@@ -51,7 +54,8 @@
           "base_url": "Leave empty to use the external URL of Home Assistant.",
           "shortener_url": "Optional. Your own Cloudflare Worker for short links.",
           "label_length": "A Niimbot printer normally reads the size from the roll. This applies to rolls without a recognized chip.",
-          "fichero_height": "The width is always 48 mm."
+          "fichero_height": "The width is always 48 mm.",
+          "fichero_paper": "Choose stickers to stop at the gap after each label. Enter the height of the sticker below."
         }
       }
     },
@@ -71,6 +75,12 @@
         "mac": "MAC address",
         "ieee": "Zigbee IEEE address",
         "firmware": "Firmware"
+      }
+    },
+    "fichero_paper": {
+      "options": {
+        "continuous": "Continuous roll",
+        "stickers": "Separate stickers"
       }
     }
   },
@@ -106,6 +116,15 @@
     },
     "empty_label": {
       "message": "None of the selected fields has a value for {name}."
+    },
+    "stickers_incompatible": {
+      "message": "This version of ESC/POS Thermal Printer does not work with stickers in Device Labeler. Update Device Labeler, or choose a continuous roll."
+    },
+    "printer_not_ready": {
+      "message": "The printer is not ready. Check the paper and the cover, or let it cool down."
+    },
+    "printer_unreachable": {
+      "message": "The connection to the printer failed. Turn it on, close the app on your phone and check the label before you print again."
     }
   }
 }

@@ -12,7 +12,8 @@
           "shortener_token": "API-token van de linkverkorter",
           "label_length": "Labellengte bij een onbekende rol",
           "label_height": "Labelhoogte bij een onbekende rol",
-          "fichero_height": "Labelhoogte op een Fichero"
+          "fichero_height": "Labelhoogte op de Fichero",
+          "fichero_paper": "Papier in de Fichero"
         },
         "data_description": {
           "printer": "Een Niimbot-printer of een apparaat van ESC/POS Thermal Printer (Fichero).",
@@ -20,7 +21,8 @@
           "base_url": "Laat leeg om de externe URL van Home Assistant te gebruiken.",
           "shortener_url": "Optioneel. Je eigen Cloudflare Worker voor korte links.",
           "label_length": "Een Niimbot-printer leest het formaat normaal van de rol. Dit geldt voor rollen zonder herkende chip.",
-          "fichero_height": "De breedte is altijd 48 mm."
+          "fichero_height": "De breedte is altijd 48 mm.",
+          "fichero_paper": "Kies stickers om na elk label bij de tussenruimte te stoppen. Vul hieronder de hoogte van de sticker in."
         }
       }
     },
@@ -43,7 +45,8 @@
           "shortener_token": "API-token van de linkverkorter",
           "label_length": "Labellengte bij een onbekende rol",
           "label_height": "Labelhoogte bij een onbekende rol",
-          "fichero_height": "Labelhoogte op een Fichero"
+          "fichero_height": "Labelhoogte op de Fichero",
+          "fichero_paper": "Papier in de Fichero"
         },
         "data_description": {
           "printer": "Een Niimbot-printer of een apparaat van ESC/POS Thermal Printer (Fichero).",
@@ -51,7 +54,8 @@
           "base_url": "Laat leeg om de externe URL van Home Assistant te gebruiken.",
           "shortener_url": "Optioneel. Je eigen Cloudflare Worker voor korte links.",
           "label_length": "Een Niimbot-printer leest het formaat normaal van de rol. Dit geldt voor rollen zonder herkende chip.",
-          "fichero_height": "De breedte is altijd 48 mm."
+          "fichero_height": "De breedte is altijd 48 mm.",
+          "fichero_paper": "Kies stickers om na elk label bij de tussenruimte te stoppen. Vul hieronder de hoogte van de sticker in."
         }
       }
     },
@@ -71,6 +75,12 @@
         "mac": "MAC-adres",
         "ieee": "Zigbee IEEE-adres",
         "firmware": "Firmware"
+      }
+    },
+    "fichero_paper": {
+      "options": {
+        "continuous": "Doorlopende rol",
+        "stickers": "Losse stickers"
       }
     }
   },
@@ -106,6 +116,15 @@
     },
     "empty_label": {
       "message": "Geen van de gekozen velden heeft een waarde voor {name}."
+    },
+    "stickers_incompatible": {
+      "message": "Deze versie van ESC/POS Thermal Printer werkt niet met stickers in Device Labeler. Werk Device Labeler bij of kies een doorlopende rol."
+    },
+    "printer_not_ready": {
+      "message": "De printer is niet klaar. Controleer het papier en de klep, of laat hem afkoelen."
+    },
+    "printer_unreachable": {
+      "message": "De verbinding met de printer is mislukt. Zet hem aan, sluit de app op je telefoon en controleer het label voordat je opnieuw print."
     }
   }
 }

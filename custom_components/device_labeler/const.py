@@ -12,6 +12,10 @@ CONF_SHORTENER_TOKEN = "shortener_token"
 CONF_LENGTH = "label_length"
 CONF_HEIGHT = "label_height"
 CONF_FICHERO_HEIGHT = "fichero_height"
+CONF_FICHERO_PAPER = "fichero_paper"
+
+PAPER_CONTINUOUS = "continuous"
+PAPER_STICKERS = "stickers"
 
 ATTR_DEVICE_ID = "device_id"
 ATTR_PREVIEW = "preview"

@@ -31,6 +31,7 @@ from .const import (
     ATTR_DEVICE_ID,
     ATTR_PREVIEW,
     CONF_BASE_URL,
+    CONF_FICHERO_PAPER,
     CONF_FIELDS,
     CONF_PRINTER,
     CONF_QR,
@@ -38,12 +39,14 @@ from .const import (
     CONF_SHORTENER_URL,
     DEFAULT_FIELDS,
     DOMAIN,
+    PAPER_STICKERS,
     PRINTER_DOMAINS,
     SERVICE_PRINT,
 )
 from .device_info import device_name, label_lines
 from .label import qr_fits, render_label
 from .size import DOTS_PER_MM, LabelSize, label_size
+from .stickers import async_print_sticker, supports_stickers
 
 _LOGGER = logging.getLogger(__name__)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -84,10 +87,16 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Load the button on every frontend page."""
     integration = await async_get_integration(hass, DOMAIN)
-    url = f"{_STATIC_URL}?v={integration.version}"
+    url = f"{_STATIC_URL}?v={integration.version}&printer={entry.options[CONF_PRINTER]}"
     add_extra_js_url(hass, url)
     entry.async_on_unload(lambda: remove_extra_js_url(hass, url))
+    entry.async_on_unload(entry.add_update_listener(_async_options_changed))
     return True
+
+
+async def _async_options_changed(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Reload, so the button knows the new default printer."""
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -95,13 +104,13 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-def _printer_domain(hass: HomeAssistant, printer_id: str) -> str:
-    """Return which supported integration owns the printer."""
+def _printer_entry(hass: HomeAssistant, printer_id: str) -> ConfigEntry:
+    """Return the entry of the supported integration that owns the printer."""
     if printer := dr.async_get(hass).async_get(printer_id):
         for entry_id in printer.config_entries:
             entry = hass.config_entries.async_get_entry(entry_id)
             if entry and entry.domain in PRINTER_DOMAINS:
-                return entry.domain
+                return entry
     raise ServiceValidationError(
         translation_domain=DOMAIN, translation_key="printer_not_found"
     )
@@ -142,12 +151,21 @@ async def _qr_text(hass: HomeAssistant, options: dict, device_id: str) -> tuple[
 async def _send(
     hass: HomeAssistant,
     call: ServiceCall,
-    domain: str,
+    printer_entry: ConfigEntry,
     printer: str,
     png: bytes,
     size: LabelSize,
+    options: dict,
 ) -> None:
     """Hand the finished picture to the integration that owns the printer."""
+    domain = printer_entry.domain
+    if (
+        domain != "niimbot"
+        and options.get(CONF_FICHERO_PAPER) == PAPER_STICKERS
+        and supports_stickers(printer_entry)
+    ):
+        await async_print_sticker(hass, printer_entry, png)
+        return
     width, height = size.dots
     picture = "data:image/png;base64," + b64encode(png).decode()
     if domain == "niimbot":
@@ -187,8 +205,8 @@ async def _async_print(hass: HomeAssistant, call: ServiceCall) -> ServiceRespons
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_loaded")
     options = dict(entries[0].options)
     printer = call.data.get(CONF_PRINTER) or options[CONF_PRINTER]
-    domain = _printer_domain(hass, printer)
-    size = label_size(hass, domain, printer, options)
+    printer_entry = _printer_entry(hass, printer)
+    size = label_size(hass, printer_entry.domain, printer, options)
 
     # Check every device first, so a typo does not stop a batch halfway.
     registry = dr.async_get(hass)
@@ -217,7 +235,7 @@ async def _async_print(hass: HomeAssistant, call: ServiceCall) -> ServiceRespons
             )
         png = await hass.async_add_executor_job(render_label, lines, qr, size.dots)
         if not call.data[ATTR_PREVIEW]:
-            await _send(hass, call, domain, printer, png, size)
+            await _send(hass, call, printer_entry, printer, png, size, options)
         labels.append(
             {
                 "device_id": device.id,
