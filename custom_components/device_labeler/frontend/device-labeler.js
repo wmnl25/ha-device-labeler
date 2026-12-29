@@ -50,7 +50,7 @@
     dialog { border: 0; border-radius: 12px; padding: 24px; max-width: min(520px, calc(100vw - 32px)); box-sizing: border-box;
       background: var(--card-background-color, #fff); color: var(--primary-text-color); }
     dialog::backdrop { background: rgba(0, 0, 0, .5); }
-    img { display: block; width: 480px; max-width: 100%; image-rendering: pixelated; border: 1px solid var(--divider-color, #ccc); }
+    img { display: block; box-sizing: border-box; width: 472px; max-width: 100%; image-rendering: pixelated; border: 1px solid var(--divider-color, #ccc); }
     .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }`;
 
   function printers() {
