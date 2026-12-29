@@ -1,0 +1,15 @@
+{
+  "domain": "device_labeler",
+  "name": "Device Labeler",
+  "after_dependencies": ["niimbot", "escpos_printer"],
+  "codeowners": ["@wmnl25"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http"],
+  "documentation": "https://github.com/wmnl25/ha-device-labeler",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/wmnl25/ha-device-labeler/issues",
+  "requirements": ["segno>=1.6.1"],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

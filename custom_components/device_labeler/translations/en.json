@@ -1,0 +1,101 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Device Labeler",
+        "data": {
+          "printer": "Printer",
+          "fields": "Fields on the label",
+          "qr": "QR code to the device page",
+          "base_url": "Home Assistant URL",
+          "shortener_url": "Shortener URL",
+          "shortener_token": "Shortener API token"
+        },
+        "data_description": {
+          "printer": "A Niimbot printer or an ESC/POS Thermal Printer (Fichero) device.",
+          "qr": "The full URL gives a very fine QR code. A shortener makes it easier to scan.",
+          "base_url": "Leave empty to use the external URL of Home Assistant.",
+          "shortener_url": "Optional. Your own Cloudflare Worker for short links."
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Enter a URL that starts with http:// or https://.",
+      "empty_label": "Choose at least one field, or turn on the QR code.",
+      "token_required": "Enter the API token of the shortener."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Device Labeler",
+        "data": {
+          "printer": "Printer",
+          "fields": "Fields on the label",
+          "qr": "QR code to the device page",
+          "base_url": "Home Assistant URL",
+          "shortener_url": "Shortener URL",
+          "shortener_token": "Shortener API token"
+        },
+        "data_description": {
+          "printer": "A Niimbot printer or an ESC/POS Thermal Printer (Fichero) device.",
+          "qr": "The full URL gives a very fine QR code. A shortener makes it easier to scan.",
+          "base_url": "Leave empty to use the external URL of Home Assistant.",
+          "shortener_url": "Optional. Your own Cloudflare Worker for short links."
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Enter a URL that starts with http:// or https://.",
+      "empty_label": "Choose at least one field, or turn on the QR code.",
+      "token_required": "Enter the API token of the shortener."
+    }
+  },
+  "selector": {
+    "fields": {
+      "options": {
+        "name": "Name",
+        "area": "Area",
+        "model": "Model",
+        "manufacturer": "Manufacturer",
+        "mac": "MAC address",
+        "ieee": "Zigbee IEEE address",
+        "firmware": "Firmware"
+      }
+    }
+  },
+  "services": {
+    "print": {
+      "name": "Print device label",
+      "description": "Prints a label for one or more devices.",
+      "fields": {
+        "device_id": {
+          "name": "Devices",
+          "description": "The devices to print a label for."
+        },
+        "printer": {
+          "name": "Printer",
+          "description": "Leave empty to use the printer from the settings."
+        },
+        "preview": {
+          "name": "Preview only",
+          "description": "Returns the label as an image without printing it."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "printer_not_found": {
+      "message": "The label printer was not found. Check the printer in the Device Labeler settings."
+    },
+    "not_loaded": {
+      "message": "Device Labeler is not set up."
+    },
+    "device_not_found": {
+      "message": "Device {device_id} does not exist."
+    },
+    "empty_label": {
+      "message": "None of the selected fields has a value for {name}."
+    }
+  }
+}

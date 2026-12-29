@@ -1,0 +1,17 @@
+print:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          multiple: true
+    printer:
+      selector:
+        device:
+          filter:
+            - integration: niimbot
+            - integration: escpos_printer
+    preview:
+      default: false
+      selector:
+        boolean:

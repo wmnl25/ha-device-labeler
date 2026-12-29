@@ -1,0 +1,219 @@
+"""Print a label for any Home Assistant device."""
+
+from __future__ import annotations
+
+import asyncio
+from base64 import b64encode
+import logging
+from pathlib import Path
+import re
+
+import aiohttp
+import voluptuous as vol
+
+from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
+from homeassistant.components.http import StaticPathConfig
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+)
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.network import NoURLAvailableError, get_url
+from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
+
+from .const import (
+    ATTR_DEVICE_ID,
+    ATTR_PREVIEW,
+    CANVAS,
+    CONF_BASE_URL,
+    CONF_FIELDS,
+    CONF_PRINTER,
+    CONF_QR,
+    CONF_SHORTENER_TOKEN,
+    CONF_SHORTENER_URL,
+    DEFAULT_FIELDS,
+    DOMAIN,
+    SERVICE_PRINT,
+)
+from .device_info import device_name, label_lines
+from .label import render_label
+
+_LOGGER = logging.getLogger(__name__)
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+_STATIC_URL = f"/{DOMAIN}/device-labeler.js"
+_SHORT_LINK = re.compile(r"HTTPS?://[^/]+/[0-9A-Z]+")
+
+PRINT_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_DEVICE_ID): vol.All(cv.ensure_list, [cv.string], vol.Length(min=1)),
+        vol.Optional(CONF_PRINTER): cv.string,
+        vol.Optional(ATTR_PREVIEW, default=False): cv.boolean,
+    }
+)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the action and serve the button script."""
+    lock = asyncio.Lock()
+
+    async def handle_print(call: ServiceCall) -> ServiceResponse:
+        async with lock:  # one Bluetooth job at a time
+            return await _async_print(hass, call)
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_PRINT,
+        handle_print,
+        schema=PRINT_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    script = Path(__file__).parent / "frontend" / "device-labeler.js"
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(_STATIC_URL, str(script), False)]
+    )
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Load the button on every frontend page."""
+    integration = await async_get_integration(hass, DOMAIN)
+    url = f"{_STATIC_URL}?v={integration.version}"
+    add_extra_js_url(hass, url)
+    entry.async_on_unload(lambda: remove_extra_js_url(hass, url))
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Unload; the button is removed by the unload callback."""
+    return True
+
+
+def _printer_domain(hass: HomeAssistant, printer_id: str) -> str:
+    """Return which supported integration owns the printer."""
+    if printer := dr.async_get(hass).async_get(printer_id):
+        for entry_id in printer.config_entries:
+            entry = hass.config_entries.async_get_entry(entry_id)
+            if entry and entry.domain in CANVAS:
+                return entry.domain
+    raise ServiceValidationError(
+        translation_domain=DOMAIN, translation_key="printer_not_found"
+    )
+
+
+async def _qr_text(hass: HomeAssistant, options: dict, device_id: str) -> tuple[str | None, str]:
+    """Return the QR content and a warning, if any."""
+    base = options.get(CONF_BASE_URL)
+    if not base:
+        try:
+            base = get_url(hass, prefer_external=True)
+        except NoURLAvailableError:
+            return None, "no_url"
+    url = f"{base.rstrip('/')}/config/devices/device/{device_id}"
+
+    shortener, token = options.get(CONF_SHORTENER_URL), options.get(CONF_SHORTENER_TOKEN)
+    if not shortener or not token:
+        return url, ""
+    try:
+        async with async_get_clientsession(hass).post(
+            f"{shortener.rstrip('/')}/api/shorten",
+            json={"url": url},
+            headers={"Authorization": f"Bearer {token}"},
+            allow_redirects=False,
+            timeout=aiohttp.ClientTimeout(total=8),
+        ) as response:
+            if response.status not in (200, 201):
+                raise ValueError(f"HTTP {response.status}")
+            short = (await response.json())["shortUrl"]
+    except (aiohttp.ClientError, TimeoutError, ValueError, KeyError, TypeError) as err:
+        _LOGGER.warning("Short link failed, using the full URL: %s", err)
+        return url, "shortener_failed"
+    # Upper case lets the QR code use the more compact alphanumeric mode.
+    upper = str(short).upper()
+    return (upper if _SHORT_LINK.fullmatch(upper) else str(short)), ""
+
+
+async def _send(hass: HomeAssistant, call: ServiceCall, domain: str, printer: str, png: bytes):
+    """Hand the finished picture to the integration that owns the printer."""
+    width, height = CANVAS[domain]
+    picture = "data:image/png;base64," + b64encode(png).decode()
+    if domain == "niimbot":
+        service = "print"
+        data = {
+            "payload": [
+                {
+                    "type": "dlimg",
+                    "url": picture,
+                    "x": 0,
+                    "y": 0,
+                    "xsize": width,
+                    "ysize": height,
+                }
+            ],
+            "width": width,
+            "height": height,
+            "rotate": 90,
+        }
+    else:
+        service = "print_image"
+        data = {"image": picture, "image_width": width, "dither": "threshold"}
+    await hass.services.async_call(
+        domain,
+        service,
+        data,
+        blocking=True,
+        context=call.context,
+        target={"device_id": printer},
+    )
+
+
+async def _async_print(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    """Print, or only draw, a label for each device."""
+    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    if not entries:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_loaded")
+    options = dict(entries[0].options)
+    printer = call.data.get(CONF_PRINTER) or options[CONF_PRINTER]
+    domain = _printer_domain(hass, printer)
+
+    # Check every device first, so a typo does not stop a batch halfway.
+    registry = dr.async_get(hass)
+    jobs = []
+    for device_id in call.data[ATTR_DEVICE_ID]:
+        if not (device := registry.async_get(device_id)):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="device_not_found",
+                translation_placeholders={"device_id": device_id},
+            )
+        jobs.append((device, label_lines(hass, device, options.get(CONF_FIELDS, DEFAULT_FIELDS))))
+
+    labels = []
+    for device, lines in jobs:
+        qr, warning = (
+            await _qr_text(hass, options, device.id) if options.get(CONF_QR) else (None, "")
+        )
+        if not lines and not qr:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="empty_label",
+                translation_placeholders={"name": device_name(device)},
+            )
+        png = await hass.async_add_executor_job(render_label, lines, qr, CANVAS[domain])
+        if not call.data[ATTR_PREVIEW]:
+            await _send(hass, call, domain, printer, png)
+        labels.append(
+            {
+                "device_id": device.id,
+                "name": device_name(device),
+                "printed": not call.data[ATTR_PREVIEW],
+                "warning": warning,
+                "image": "data:image/png;base64," + b64encode(png).decode(),
+            }
+        )
+    return {"labels": labels} if call.return_response else None

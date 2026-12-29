@@ -1,0 +1,101 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Device Labeler",
+        "data": {
+          "printer": "Printer",
+          "fields": "Velden op het label",
+          "qr": "QR-code naar de apparaatpagina",
+          "base_url": "URL van Home Assistant",
+          "shortener_url": "URL van de linkverkorter",
+          "shortener_token": "API-token van de linkverkorter"
+        },
+        "data_description": {
+          "printer": "Een Niimbot-printer of een apparaat van ESC/POS Thermal Printer (Fichero).",
+          "qr": "De volledige URL geeft een heel fijne QR-code. Met een linkverkorter scant hij makkelijker.",
+          "base_url": "Laat leeg om de externe URL van Home Assistant te gebruiken.",
+          "shortener_url": "Optioneel. Je eigen Cloudflare Worker voor korte links."
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Vul een URL in die begint met http:// of https://.",
+      "empty_label": "Kies minstens één veld of zet de QR-code aan.",
+      "token_required": "Vul het API-token van de linkverkorter in."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Device Labeler",
+        "data": {
+          "printer": "Printer",
+          "fields": "Velden op het label",
+          "qr": "QR-code naar de apparaatpagina",
+          "base_url": "URL van Home Assistant",
+          "shortener_url": "URL van de linkverkorter",
+          "shortener_token": "API-token van de linkverkorter"
+        },
+        "data_description": {
+          "printer": "Een Niimbot-printer of een apparaat van ESC/POS Thermal Printer (Fichero).",
+          "qr": "De volledige URL geeft een heel fijne QR-code. Met een linkverkorter scant hij makkelijker.",
+          "base_url": "Laat leeg om de externe URL van Home Assistant te gebruiken.",
+          "shortener_url": "Optioneel. Je eigen Cloudflare Worker voor korte links."
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Vul een URL in die begint met http:// of https://.",
+      "empty_label": "Kies minstens één veld of zet de QR-code aan.",
+      "token_required": "Vul het API-token van de linkverkorter in."
+    }
+  },
+  "selector": {
+    "fields": {
+      "options": {
+        "name": "Naam",
+        "area": "Ruimte",
+        "model": "Model",
+        "manufacturer": "Fabrikant",
+        "mac": "MAC-adres",
+        "ieee": "Zigbee IEEE-adres",
+        "firmware": "Firmware"
+      }
+    }
+  },
+  "services": {
+    "print": {
+      "name": "Apparaatlabel printen",
+      "description": "Print een label voor een of meer apparaten.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaten",
+          "description": "De apparaten waarvoor je een label wilt printen."
+        },
+        "printer": {
+          "name": "Printer",
+          "description": "Laat leeg om de printer uit de instellingen te gebruiken."
+        },
+        "preview": {
+          "name": "Alleen voorbeeld",
+          "description": "Geeft het label terug als afbeelding, zonder te printen."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "printer_not_found": {
+      "message": "De labelprinter is niet gevonden. Controleer de printer in de instellingen van Device Labeler."
+    },
+    "not_loaded": {
+      "message": "Device Labeler is niet ingesteld."
+    },
+    "device_not_found": {
+      "message": "Apparaat {device_id} bestaat niet."
+    },
+    "empty_label": {
+      "message": "Geen van de gekozen velden heeft een waarde voor {name}."
+    }
+  }
+}
