@@ -11,12 +11,16 @@
       done: "Label sent", failed: "Failed", close: "Close",
       shortener_failed: "The short link failed. The QR code contains the full URL.",
       no_url: "No QR code: Home Assistant has no URL configured.",
+      qr_too_big: "No QR code: it does not fit on this label. A short link needs less space.",
+      roll: "size of the roll in the printer", settings: "size from the settings",
     },
     nl: {
       print: "Label printen", preview: "Voorbeeld", printing: "Printen…", loading: "Laden…",
       done: "Label verstuurd", failed: "Mislukt", close: "Sluiten",
       shortener_failed: "De korte link is mislukt. De QR-code bevat de volledige URL.",
       no_url: "Geen QR-code: Home Assistant heeft geen URL ingesteld.",
+      qr_too_big: "Geen QR-code: hij past niet op dit label. Een korte link heeft minder ruimte nodig.",
+      roll: "formaat van de rol in de printer", settings: "formaat uit de instellingen",
     },
   };
 
@@ -91,7 +95,10 @@
     const image = document.createElement("img");
     image.src = label.image;
     image.alt = label.name;
-    dialog.append(image);
+    const size = document.createElement("p");
+    const mm = (value) => value.toLocaleString(getHass()?.language);
+    size.textContent = `${mm(label.width_mm)} × ${mm(label.height_mm)} mm, ${t(label.size_source)}`;
+    dialog.append(image, size);
     if (label.warning) {
       const warning = document.createElement("p");
       warning.textContent = t(label.warning);

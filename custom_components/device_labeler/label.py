@@ -50,6 +50,24 @@ def _fit(line: Line, start: int, minimum: int, width: int):
     return text, font
 
 
+def _qr_layout(qr_text: str, size: tuple[int, int]):
+    """Return the QR matrix, dots per module and where the text can start."""
+    width, height = size
+    margin = round(4 * height / _BASE_HEIGHT)
+    matrix = segno.make(qr_text, error="l", micro=False, boost_error=False).matrix
+    module = min(width, height) - 2 * margin
+    module //= len(matrix)
+    # The QR code needs a white border of four modules.
+    return matrix, module, margin + (len(matrix) + 4) * module
+
+
+def qr_fits(qr_text: str, size: tuple[int, int], has_text: bool) -> bool:
+    """Return whether a readable QR code leaves enough room for the text."""
+    _, module, text_left = _qr_layout(qr_text, size)
+    # One dot per module (0.125 mm) cannot be scanned.
+    return module >= 2 and (not has_text or size[0] - text_left >= size[0] * 0.4)
+
+
 def render_label(lines: list[Line], qr_text: str | None, size: tuple[int, int]) -> bytes:
     """Return the label as PNG bytes."""
     width, height = size
@@ -62,17 +80,14 @@ def render_label(lines: list[Line], qr_text: str | None, size: tuple[int, int]) 
 
     left = margin
     if qr_text:
-        matrix = segno.make(qr_text, error="l", micro=False, boost_error=False).matrix
-        count = len(matrix)
-        module = max(1, (height - 2 * margin) // count)
-        top = (height - count * module) // 2
+        matrix, module, text_left = _qr_layout(qr_text, size)
+        top = (height - len(matrix) * module) // 2
         for row, cells in enumerate(matrix):
             for col, dark in enumerate(cells):
                 if dark:
                     x, y = left + col * module, top + row * module
                     draw.rectangle((x, y, x + module - 1, y + module - 1), fill=0)
-        # The QR code needs a white border of four modules.
-        left += count * module + 4 * module
+        left = text_left
 
     if lines:
         row_height = (height - 2 * margin) / len(lines)

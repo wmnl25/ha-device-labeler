@@ -3,13 +3,13 @@ from io import BytesIO
 
 import pytest
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 from PIL import Image
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
 from custom_components.device_labeler.const import DOMAIN
-from custom_components.device_labeler.label import Line, render_label
+from custom_components.device_labeler.label import Line, qr_fits, render_label
 
 BASE = {"fields": ["name", "mac", "ieee", "model"], "qr": True, "base_url": "https://ha.example.com"}
 
@@ -57,7 +57,7 @@ async def test_fichero(hass):
     _, device, _ = await setup(hass, "escpos_printer")
     calls = async_mock_service(hass, "escpos_printer", "print_image")
     await call(hass, device_id=device.id)
-    assert png(calls[0].data["image"]).size == (384, 154)
+    assert png(calls[0].data["image"]).size == (384, 152)
 
 
 async def test_preview_does_not_print(hass):
@@ -122,7 +122,7 @@ async def test_script_is_served(hass, hass_client_no_auth):
     assert response.status == 200 and "Label printen" in await response.text()
 
 
-@pytest.mark.parametrize("size", [(240, 96), (384, 154)])
+@pytest.mark.parametrize("size", [(240, 96), (384, 152)])
 @pytest.mark.parametrize("count", range(1, 8))
 def test_ink_stays_inside(size, count):
     lines = [Line("name", "Heel lange naam " * 5)] * count
@@ -130,3 +130,36 @@ def test_ink_stays_inside(size, count):
     assert image.size == size
     left, top, right, bottom = image.point(lambda v: 255 - v).getbbox()
     assert left >= 2 and top >= 1 and right <= size[0] - 2 and bottom <= size[1] - 1
+
+
+@pytest.mark.parametrize(("sides", "barcode", "expected", "source"), [
+    ((30, 15), "1", (240, 96), "roll"),
+    ((12, 40), "1", (320, 96), "roll"),
+    ((22, 10), "1", (176, 80), "roll"),
+    ((40, 12), "old", (240, 96), "settings"),
+    ((None, None), "1", (240, 96), "settings"),
+])
+async def test_size_follows_roll(hass, sides, barcode, expected, source):
+    printer, device, _ = await setup(hass)
+    sku = er.async_get(hass).async_get_or_create("sensor", "niimbot", "sku", device_id=printer.id)
+    hass.states.async_set(sku.entity_id, "1", {
+        "barcode": barcode, "label_width_mm": sides[0], "label_height_mm": sides[1]})
+    calls = async_mock_service(hass, "niimbot", "print")
+    label = (await call(hass, device_id=device.id))["labels"][0]
+    assert png(label["image"]).size == expected == (calls[0].data["width"], calls[0].data["height"])
+    assert (label["size_source"], label["width_mm"]) == (source, expected[0] / 8)
+
+
+async def test_size_settings_and_qr_left_out(hass):
+    _, device, _ = await setup(hass, label_length=20, label_height=8)
+    label = (await call(hass, device_id=device.id, preview=True))["labels"][0]
+    assert png(label["image"]).size == (160, 64)
+    assert label["warning"] == "qr_too_big"
+
+
+def test_qr_fits():
+    url = "https://ha.example.com/config/devices/device/" + "a" * 32
+    assert qr_fits(url, (240, 96), True)
+    assert not qr_fits(url, (120, 96), True)
+    assert not qr_fits(url, (240, 64), True)
+    assert qr_fits("HTTPS://S.EXAMPLE.COM/AB2CD", (240, 64), True)

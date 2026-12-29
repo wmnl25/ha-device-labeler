@@ -9,13 +9,18 @@
           "qr": "QR-code naar de apparaatpagina",
           "base_url": "URL van Home Assistant",
           "shortener_url": "URL van de linkverkorter",
-          "shortener_token": "API-token van de linkverkorter"
+          "shortener_token": "API-token van de linkverkorter",
+          "label_length": "Labellengte bij een onbekende rol",
+          "label_height": "Labelhoogte bij een onbekende rol",
+          "fichero_height": "Labelhoogte op een Fichero"
         },
         "data_description": {
           "printer": "Een Niimbot-printer of een apparaat van ESC/POS Thermal Printer (Fichero).",
           "qr": "De volledige URL geeft een heel fijne QR-code. Met een linkverkorter scant hij makkelijker.",
           "base_url": "Laat leeg om de externe URL van Home Assistant te gebruiken.",
-          "shortener_url": "Optioneel. Je eigen Cloudflare Worker voor korte links."
+          "shortener_url": "Optioneel. Je eigen Cloudflare Worker voor korte links.",
+          "label_length": "Een Niimbot-printer leest het formaat normaal van de rol. Dit geldt voor rollen zonder herkende chip.",
+          "fichero_height": "De breedte is altijd 48 mm."
         }
       }
     },
@@ -35,13 +40,18 @@
           "qr": "QR-code naar de apparaatpagina",
           "base_url": "URL van Home Assistant",
           "shortener_url": "URL van de linkverkorter",
-          "shortener_token": "API-token van de linkverkorter"
+          "shortener_token": "API-token van de linkverkorter",
+          "label_length": "Labellengte bij een onbekende rol",
+          "label_height": "Labelhoogte bij een onbekende rol",
+          "fichero_height": "Labelhoogte op een Fichero"
         },
         "data_description": {
           "printer": "Een Niimbot-printer of een apparaat van ESC/POS Thermal Printer (Fichero).",
           "qr": "De volledige URL geeft een heel fijne QR-code. Met een linkverkorter scant hij makkelijker.",
           "base_url": "Laat leeg om de externe URL van Home Assistant te gebruiken.",
-          "shortener_url": "Optioneel. Je eigen Cloudflare Worker voor korte links."
+          "shortener_url": "Optioneel. Je eigen Cloudflare Worker voor korte links.",
+          "label_length": "Een Niimbot-printer leest het formaat normaal van de rol. Dit geldt voor rollen zonder herkende chip.",
+          "fichero_height": "De breedte is altijd 48 mm."
         }
       }
     },

@@ -16,9 +16,11 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector as sel
 
 from .const import (
-    CANVAS,
     CONF_BASE_URL,
+    CONF_FICHERO_HEIGHT,
     CONF_FIELDS,
+    CONF_HEIGHT,
+    CONF_LENGTH,
     CONF_PRINTER,
     CONF_QR,
     CONF_SHORTENER_TOKEN,
@@ -26,15 +28,27 @@ from .const import (
     DEFAULT_FIELDS,
     DOMAIN,
     FIELDS,
+    PRINTER_DOMAINS,
+    SIZE_DEFAULTS,
 )
 
 _URL = sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.URL))
 _PASSWORD = sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.PASSWORD))
 
+
+
+def _mm(low: int, high: int) -> sel.NumberSelector:
+    return sel.NumberSelector(
+        sel.NumberSelectorConfig(
+            min=low, max=high, step=0.5, unit_of_measurement="mm", mode=sel.NumberSelectorMode.BOX
+        )
+    )
+
+
 SCHEMA = vol.Schema(
     {
         vol.Required(CONF_PRINTER): sel.DeviceSelector(
-            sel.DeviceSelectorConfig(filter=[{"integration": domain} for domain in CANVAS])
+            sel.DeviceSelectorConfig(filter=[{"integration": domain} for domain in PRINTER_DOMAINS])
         ),
         vol.Required(CONF_FIELDS, default=DEFAULT_FIELDS): sel.SelectSelector(
             sel.SelectSelectorConfig(
@@ -45,6 +59,9 @@ SCHEMA = vol.Schema(
             )
         ),
         vol.Required(CONF_QR, default=True): sel.BooleanSelector(),
+        vol.Required(CONF_LENGTH, default=SIZE_DEFAULTS[CONF_LENGTH]): _mm(10, 200),
+        vol.Required(CONF_HEIGHT, default=SIZE_DEFAULTS[CONF_HEIGHT]): _mm(6, 12),
+        vol.Required(CONF_FICHERO_HEIGHT, default=SIZE_DEFAULTS[CONF_FICHERO_HEIGHT]): _mm(10, 100),
         vol.Optional(CONF_BASE_URL): _URL,
         vol.Optional(CONF_SHORTENER_URL): _URL,
         vol.Optional(CONF_SHORTENER_TOKEN): _PASSWORD,

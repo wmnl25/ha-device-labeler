@@ -9,13 +9,18 @@
           "qr": "QR code to the device page",
           "base_url": "Home Assistant URL",
           "shortener_url": "Shortener URL",
-          "shortener_token": "Shortener API token"
+          "shortener_token": "Shortener API token",
+          "label_length": "Label length if the roll is unknown",
+          "label_height": "Label height if the roll is unknown",
+          "fichero_height": "Label height on a Fichero"
         },
         "data_description": {
           "printer": "A Niimbot printer or an ESC/POS Thermal Printer (Fichero) device.",
           "qr": "The full URL gives a very fine QR code. A shortener makes it easier to scan.",
           "base_url": "Leave empty to use the external URL of Home Assistant.",
-          "shortener_url": "Optional. Your own Cloudflare Worker for short links."
+          "shortener_url": "Optional. Your own Cloudflare Worker for short links.",
+          "label_length": "A Niimbot printer normally reads the size from the roll. This applies to rolls without a recognized chip.",
+          "fichero_height": "The width is always 48 mm."
         }
       }
     },
@@ -35,13 +40,18 @@
           "qr": "QR code to the device page",
           "base_url": "Home Assistant URL",
           "shortener_url": "Shortener URL",
-          "shortener_token": "Shortener API token"
+          "shortener_token": "Shortener API token",
+          "label_length": "Label length if the roll is unknown",
+          "label_height": "Label height if the roll is unknown",
+          "fichero_height": "Label height on a Fichero"
         },
         "data_description": {
           "printer": "A Niimbot printer or an ESC/POS Thermal Printer (Fichero) device.",
           "qr": "The full URL gives a very fine QR code. A shortener makes it easier to scan.",
           "base_url": "Leave empty to use the external URL of Home Assistant.",
-          "shortener_url": "Optional. Your own Cloudflare Worker for short links."
+          "shortener_url": "Optional. Your own Cloudflare Worker for short links.",
+          "label_length": "A Niimbot printer normally reads the size from the roll. This applies to rolls without a recognized chip.",
+          "fichero_height": "The width is always 48 mm."
         }
       }
     },

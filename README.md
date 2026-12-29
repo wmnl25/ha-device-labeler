@@ -11,7 +11,7 @@ Adds **Print label** and **Preview** buttons to every Home Assistant device page
 
 One of these integrations, with a working printer:
 
-- [Niimbot](https://github.com/eigger/hass-niimbot): 30 × 12 mm print area, made for the D110.
+- [Niimbot](https://github.com/eigger/hass-niimbot): made for the D110, with labels up to 12 mm high in print.
 - [ESC/POS Thermal Printer](https://github.com/cognitivegears/ha-escpos-thermal-printer): 48 mm wide, for a Fichero pocket printer. Not yet tested on a printer.
 
 ## Install
@@ -30,9 +30,16 @@ While this repository is private, HACS can only open it if its GitHub connection
 
 Copy `custom_components/device_labeler` to `/config/custom_components/`, restart Home Assistant and continue with step 3.
 
+## Label size
+
+- **Niimbot:** the label follows the roll in the printer. Turn on **Fetch label info online** in the Niimbot integration, because that is where the size comes from. The D110 prints at most 12 mm high, also on a 15 mm roll. For an unknown roll, the size from the settings applies.
+- **Fichero:** 48 mm wide, with the height from the settings.
+
+After you change the roll, the new size applies once the Niimbot integration has read the printer again (every 10 minutes by default). **Preview** shows the size in use.
+
 ## QR code
 
-The QR code opens the device page. The full URL gives modules of 0.25 mm. For a code that is easier to scan, enter the URL and API token of the Cloudflare Worker from the [Chrome extension](https://github.com/wmnl25/niimbot-ha-device-labeler-chrome-plugin#short-links-with-a-cloudflare-worker). If the shortener fails, the label gets the full URL.
+The QR code opens the device page. The full URL gives modules of 0.25 mm. For a code that is easier to scan, enter the URL and API token of the Cloudflare Worker from the [Chrome extension](https://github.com/wmnl25/niimbot-ha-device-labeler-chrome-plugin#short-links-with-a-cloudflare-worker). If the shortener fails, the label gets the full URL. A QR code that does not fit is left out, with a message.
 
 ## Action
 

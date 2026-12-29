@@ -30,7 +30,6 @@ from homeassistant.loader import async_get_integration
 from .const import (
     ATTR_DEVICE_ID,
     ATTR_PREVIEW,
-    CANVAS,
     CONF_BASE_URL,
     CONF_FIELDS,
     CONF_PRINTER,
@@ -39,10 +38,12 @@ from .const import (
     CONF_SHORTENER_URL,
     DEFAULT_FIELDS,
     DOMAIN,
+    PRINTER_DOMAINS,
     SERVICE_PRINT,
 )
 from .device_info import device_name, label_lines
-from .label import render_label
+from .label import qr_fits, render_label
+from .size import DOTS_PER_MM, LabelSize, label_size
 
 _LOGGER = logging.getLogger(__name__)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -99,7 +100,7 @@ def _printer_domain(hass: HomeAssistant, printer_id: str) -> str:
     if printer := dr.async_get(hass).async_get(printer_id):
         for entry_id in printer.config_entries:
             entry = hass.config_entries.async_get_entry(entry_id)
-            if entry and entry.domain in CANVAS:
+            if entry and entry.domain in PRINTER_DOMAINS:
                 return entry.domain
     raise ServiceValidationError(
         translation_domain=DOMAIN, translation_key="printer_not_found"
@@ -138,9 +139,16 @@ async def _qr_text(hass: HomeAssistant, options: dict, device_id: str) -> tuple[
     return (upper if _SHORT_LINK.fullmatch(upper) else str(short)), ""
 
 
-async def _send(hass: HomeAssistant, call: ServiceCall, domain: str, printer: str, png: bytes):
+async def _send(
+    hass: HomeAssistant,
+    call: ServiceCall,
+    domain: str,
+    printer: str,
+    png: bytes,
+    size: LabelSize,
+) -> None:
     """Hand the finished picture to the integration that owns the printer."""
-    width, height = CANVAS[domain]
+    width, height = size.dots
     picture = "data:image/png;base64," + b64encode(png).decode()
     if domain == "niimbot":
         service = "print"
@@ -180,6 +188,7 @@ async def _async_print(hass: HomeAssistant, call: ServiceCall) -> ServiceRespons
     options = dict(entries[0].options)
     printer = call.data.get(CONF_PRINTER) or options[CONF_PRINTER]
     domain = _printer_domain(hass, printer)
+    size = label_size(hass, domain, printer, options)
 
     # Check every device first, so a typo does not stop a batch halfway.
     registry = dr.async_get(hass)
@@ -198,21 +207,26 @@ async def _async_print(hass: HomeAssistant, call: ServiceCall) -> ServiceRespons
         qr, warning = (
             await _qr_text(hass, options, device.id) if options.get(CONF_QR) else (None, "")
         )
+        if qr and not await hass.async_add_executor_job(qr_fits, qr, size.dots, bool(lines)):
+            qr, warning = None, "qr_too_big"
         if not lines and not qr:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="empty_label",
                 translation_placeholders={"name": device_name(device)},
             )
-        png = await hass.async_add_executor_job(render_label, lines, qr, CANVAS[domain])
+        png = await hass.async_add_executor_job(render_label, lines, qr, size.dots)
         if not call.data[ATTR_PREVIEW]:
-            await _send(hass, call, domain, printer, png)
+            await _send(hass, call, domain, printer, png, size)
         labels.append(
             {
                 "device_id": device.id,
                 "name": device_name(device),
                 "printed": not call.data[ATTR_PREVIEW],
                 "warning": warning,
+                "width_mm": size.width / DOTS_PER_MM,
+                "height_mm": size.height / DOTS_PER_MM,
+                "size_source": size.source,
                 "image": "data:image/png;base64," + b64encode(png).decode(),
             }
         )
