@@ -72,8 +72,6 @@ You need Home Assistant 2026.8 or later, and a printer that already works in one
 4. Choose the default printer and the fields for the label.
 5. Reload the browser page and open a device.
 
-While this repository is private, HACS can only open it if its GitHub connection has access to it.
-
 ### By hand
 
 Copy `custom_components/device_labeler` to `/config/custom_components/`, restart Home Assistant and continue with step 3.
