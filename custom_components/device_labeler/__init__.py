@@ -14,6 +14,7 @@ import voluptuous as vol
 from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import (
     HomeAssistant,
     ServiceCall,
@@ -23,6 +24,7 @@ from homeassistant.core import (
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
@@ -39,16 +41,19 @@ from .const import (
     CONF_SHORTENER_URL,
     DEFAULT_FIELDS,
     DOMAIN,
+    NAME,
     PAPER_STICKERS,
     PRINTER_DOMAINS,
     SERVICE_PRINT,
+    SIGNAL_PRINTED,
 )
 from .device_info import device_name, label_lines
 from .label import qr_fits, render_label
-from .size import DOTS_PER_MM, LabelSize, label_size
+from .size import LabelSize, label_size
 from .stickers import async_print_sticker, supports_stickers
 
 _LOGGER = logging.getLogger(__name__)
+PLATFORMS = [Platform.IMAGE]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 _STATIC_URL = f"/{DOMAIN}/device-labeler.js"
 _SHORT_LINK = re.compile(r"HTTPS?://[^/]+/[0-9A-Z]+")
@@ -86,7 +91,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Load the button on every frontend page."""
+    if entry.title == "Device Labeler":  # the name before 0.4.0
+        hass.config_entries.async_update_entry(entry, title=NAME)
     integration = await async_get_integration(hass, DOMAIN)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     url = f"{_STATIC_URL}?v={integration.version}&printer={entry.options[CONF_PRINTER]}"
     add_extra_js_url(hass, url)
     entry.async_on_unload(lambda: remove_extra_js_url(hass, url))
@@ -101,7 +109,7 @@ async def _async_options_changed(hass: HomeAssistant, entry: ConfigEntry) -> Non
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload; the button is removed by the unload callback."""
-    return True
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
 def _printer_entry(hass: HomeAssistant, printer_id: str) -> ConfigEntry:
@@ -184,7 +192,7 @@ async def _send(
             ],
             "width": width,
             "height": height,
-            "rotate": 90,
+            "rotate": size.rotate,
         }
     else:
         service = "print_image"
@@ -207,7 +215,7 @@ async def _async_print(hass: HomeAssistant, call: ServiceCall) -> ServiceRespons
     options = dict(entries[0].options)
     printer = call.data.get(CONF_PRINTER) or options[CONF_PRINTER]
     printer_entry = _printer_entry(hass, printer)
-    size = label_size(hass, printer_entry.domain, printer, options)
+    size = label_size(hass, printer_entry, printer, options)
 
     # Check every device first, so a typo does not stop a batch halfway.
     registry = dr.async_get(hass)
@@ -237,14 +245,15 @@ async def _async_print(hass: HomeAssistant, call: ServiceCall) -> ServiceRespons
         png = await hass.async_add_executor_job(render_label, lines, qr, size.dots)
         if not call.data[ATTR_PREVIEW]:
             await _send(hass, call, printer_entry, printer, png, size, options)
+            async_dispatcher_send(hass, SIGNAL_PRINTED, png)
         labels.append(
             {
                 "device_id": device.id,
                 "name": device_name(device),
                 "printed": not call.data[ATTR_PREVIEW],
                 "warning": warning,
-                "width_mm": size.width / DOTS_PER_MM,
-                "height_mm": size.height / DOTS_PER_MM,
+                "width_mm": round(size.width / size.dots_per_mm, 1),
+                "height_mm": round(size.height / size.dots_per_mm, 1),
                 "size_source": size.source,
                 "image": "data:image/png;base64," + b64encode(png).decode(),
             }

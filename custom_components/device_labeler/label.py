@@ -55,7 +55,8 @@ def _sizes(count: int, height: int) -> tuple[int, int]:
     scale = height / _BASE_HEIGHT
     row_height = (height - 2 * round(4 * scale)) / count
     start = round(min(_START_SIZES[min(count, len(_START_SIZES)) - 1] * scale, row_height * 0.85))
-    return start, min(start, round(_MIN_SIZE * scale))
+    # High labels keep a small minimum, so that an address fits next to the QR code.
+    return start, min(start, round(_MIN_SIZE * min(scale, 1.5)))
 
 
 def _wrap_name(lines: list[Line], width: int, height: int) -> list[Line]:
@@ -82,6 +83,8 @@ def _qr_layout(qr_text: str, size: tuple[int, int]):
     matrix = segno.make(qr_text, error="l", micro=False, boost_error=False).matrix
     module = min(width, height) - 2 * margin
     module //= len(matrix)
+    # On a high label, keep almost half of the width for the text.
+    module = min(module, max(2, int((width * 0.55 - margin) // (len(matrix) + 4))))
     # The QR code needs a white border of four modules.
     return matrix, module, margin + (len(matrix) + 4) * module
 
@@ -118,9 +121,11 @@ def render_label(lines: list[Line], qr_text: str | None, size: tuple[int, int]) 
         lines = _wrap_name(lines, width - left - margin, height)
         row_height = (height - 2 * margin) / len(lines)
         start, minimum = _sizes(len(lines), height)
-        for index, line in enumerate(lines):
-            text, font = _fit(line, start, minimum, width - left - margin)
-            y = margin + row_height * (index + 0.5)
+        fitted = [_fit(line, start, minimum, width - left - margin) for line in lines]
+        row_height = min(row_height, 2 * max(font.size for _, font in fitted))
+        top = (height - row_height * len(lines)) / 2
+        for index, (text, font) in enumerate(fitted):
+            y = top + row_height * (index + 0.5)
             draw.text((left, y), text, font=font, fill=0, anchor="lm")
 
     buffer = BytesIO()

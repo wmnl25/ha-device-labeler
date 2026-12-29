@@ -1,0 +1,14 @@
+{
+  "entity": {
+    "image": {
+      "last_label": {
+        "default": "mdi:label-outline"
+      }
+    }
+  },
+  "services": {
+    "print": {
+      "service": "mdi:printer"
+    }
+  }
+}

@@ -1,6 +1,8 @@
-"""Constants for Device Labeler."""
+"""Constants for Home Assistant Device Labeler."""
 
 DOMAIN = "device_labeler"
+NAME = "Home Assistant Device Labeler"
+SIGNAL_PRINTED = f"{DOMAIN}_printed"
 SERVICE_PRINT = "print"
 
 CONF_PRINTER = "printer"

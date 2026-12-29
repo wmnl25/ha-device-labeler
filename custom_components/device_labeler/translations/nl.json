@@ -2,27 +2,55 @@
   "config": {
     "step": {
       "user": {
-        "title": "Device Labeler",
+        "title": "Home Assistant Device Labeler",
         "data": {
           "printer": "Printer",
           "fields": "Velden op het label",
-          "qr": "QR-code naar de apparaatpagina",
-          "base_url": "URL van Home Assistant",
-          "shortener_url": "URL van de linkverkorter",
-          "shortener_token": "API-token van de linkverkorter",
-          "label_length": "Labellengte bij een onbekende rol",
-          "label_height": "Labelhoogte bij een onbekende rol",
-          "fichero_height": "Labelhoogte op de Fichero",
-          "fichero_paper": "Papier in de Fichero"
+          "qr": "QR-code naar de apparaatpagina"
         },
         "data_description": {
-          "printer": "Een Niimbot-printer of een apparaat van ESC/POS Thermal Printer (Fichero).",
-          "qr": "De volledige URL geeft een heel fijne QR-code. Met een linkverkorter scant hij makkelijker.",
-          "base_url": "Laat leeg om de externe URL van Home Assistant te gebruiken.",
-          "shortener_url": "Optioneel. Je eigen Cloudflare Worker voor korte links.",
-          "label_length": "Een Niimbot-printer leest het formaat normaal van de rol. Dit geldt voor rollen zonder herkende chip.",
-          "fichero_height": "De breedte is altijd 48 mm.",
-          "fichero_paper": "Kies stickers om na elk label bij de tussenruimte te stoppen. Vul hieronder de hoogte van de sticker in."
+          "printer": "Wordt gebruikt als je naast de knop geen andere printer kiest.",
+          "fields": "Het label toont alleen wat het apparaat heeft. Met minder velden wordt de tekst groter.",
+          "qr": "De volledige URL geeft een heel fijne QR-code. Met een linkverkorter scant hij makkelijker."
+        },
+        "description": "Print vanaf elke apparaatpagina een label met QR-code. Kies de standaardprinter en wat er op het label komt. Het labelformaat en korte links staan hieronder.",
+        "sections": {
+          "niimbot": {
+            "name": "Labelformaat voor Niimbot",
+            "description": "Alleen voor rollen die de printer niet herkent. Anders volgt het label de rol.",
+            "data": {
+              "label_length": "Breedte",
+              "label_height": "Hoogte"
+            },
+            "data_description": {
+              "label_length": "Vul bij kleine printers zoals de D110 hier de lange kant in."
+            }
+          },
+          "escpos": {
+            "name": "Papier voor Fichero en ESC/POS",
+            "description": "Voor printers van de integratie ESC/POS Thermal Printer.",
+            "data": {
+              "fichero_paper": "Papier",
+              "fichero_height": "Labelhoogte"
+            },
+            "data_description": {
+              "fichero_paper": "Bij losse stickers stopt de printer na elk label bij de tussenruimte. Dit werkt op LuckPrinter-modellen zoals de Fichero.",
+              "fichero_height": "De breedte volgt uit de printer: 48 mm bij de meeste modellen."
+            }
+          },
+          "links": {
+            "name": "Links in de QR-code",
+            "description": "Optioneel. Een korte link geeft grotere blokjes, die makkelijker scannen.",
+            "data": {
+              "base_url": "URL van Home Assistant",
+              "shortener_url": "URL van de linkverkorter",
+              "shortener_token": "API-token van de linkverkorter"
+            },
+            "data_description": {
+              "base_url": "Laat leeg om de externe URL van Home Assistant te gebruiken.",
+              "shortener_url": "Optioneel. Je eigen Cloudflare Worker voor korte links."
+            }
+          }
         }
       }
     },
@@ -35,27 +63,55 @@
   "options": {
     "step": {
       "init": {
-        "title": "Device Labeler",
+        "title": "Home Assistant Device Labeler",
         "data": {
           "printer": "Printer",
           "fields": "Velden op het label",
-          "qr": "QR-code naar de apparaatpagina",
-          "base_url": "URL van Home Assistant",
-          "shortener_url": "URL van de linkverkorter",
-          "shortener_token": "API-token van de linkverkorter",
-          "label_length": "Labellengte bij een onbekende rol",
-          "label_height": "Labelhoogte bij een onbekende rol",
-          "fichero_height": "Labelhoogte op de Fichero",
-          "fichero_paper": "Papier in de Fichero"
+          "qr": "QR-code naar de apparaatpagina"
         },
         "data_description": {
-          "printer": "Een Niimbot-printer of een apparaat van ESC/POS Thermal Printer (Fichero).",
-          "qr": "De volledige URL geeft een heel fijne QR-code. Met een linkverkorter scant hij makkelijker.",
-          "base_url": "Laat leeg om de externe URL van Home Assistant te gebruiken.",
-          "shortener_url": "Optioneel. Je eigen Cloudflare Worker voor korte links.",
-          "label_length": "Een Niimbot-printer leest het formaat normaal van de rol. Dit geldt voor rollen zonder herkende chip.",
-          "fichero_height": "De breedte is altijd 48 mm.",
-          "fichero_paper": "Kies stickers om na elk label bij de tussenruimte te stoppen. Vul hieronder de hoogte van de sticker in."
+          "printer": "Wordt gebruikt als je naast de knop geen andere printer kiest.",
+          "fields": "Het label toont alleen wat het apparaat heeft. Met minder velden wordt de tekst groter.",
+          "qr": "De volledige URL geeft een heel fijne QR-code. Met een linkverkorter scant hij makkelijker."
+        },
+        "description": "Print vanaf elke apparaatpagina een label met QR-code. Kies de standaardprinter en wat er op het label komt. Het labelformaat en korte links staan hieronder.",
+        "sections": {
+          "niimbot": {
+            "name": "Labelformaat voor Niimbot",
+            "description": "Alleen voor rollen die de printer niet herkent. Anders volgt het label de rol.",
+            "data": {
+              "label_length": "Breedte",
+              "label_height": "Hoogte"
+            },
+            "data_description": {
+              "label_length": "Vul bij kleine printers zoals de D110 hier de lange kant in."
+            }
+          },
+          "escpos": {
+            "name": "Papier voor Fichero en ESC/POS",
+            "description": "Voor printers van de integratie ESC/POS Thermal Printer.",
+            "data": {
+              "fichero_paper": "Papier",
+              "fichero_height": "Labelhoogte"
+            },
+            "data_description": {
+              "fichero_paper": "Bij losse stickers stopt de printer na elk label bij de tussenruimte. Dit werkt op LuckPrinter-modellen zoals de Fichero.",
+              "fichero_height": "De breedte volgt uit de printer: 48 mm bij de meeste modellen."
+            }
+          },
+          "links": {
+            "name": "Links in de QR-code",
+            "description": "Optioneel. Een korte link geeft grotere blokjes, die makkelijker scannen.",
+            "data": {
+              "base_url": "URL van Home Assistant",
+              "shortener_url": "URL van de linkverkorter",
+              "shortener_token": "API-token van de linkverkorter"
+            },
+            "data_description": {
+              "base_url": "Laat leeg om de externe URL van Home Assistant te gebruiken.",
+              "shortener_url": "Optioneel. Je eigen Cloudflare Worker voor korte links."
+            }
+          }
         }
       }
     },
@@ -106,10 +162,10 @@
   },
   "exceptions": {
     "printer_not_found": {
-      "message": "De labelprinter is niet gevonden. Controleer de printer in de instellingen van Device Labeler."
+      "message": "De labelprinter is niet gevonden. Controleer de printer in de instellingen van Home Assistant Device Labeler."
     },
     "not_loaded": {
-      "message": "Device Labeler is niet ingesteld."
+      "message": "Home Assistant Device Labeler is niet ingesteld."
     },
     "device_not_found": {
       "message": "Apparaat {device_id} bestaat niet."
@@ -118,13 +174,23 @@
       "message": "Geen van de gekozen velden heeft een waarde voor {name}."
     },
     "stickers_incompatible": {
-      "message": "Deze versie van ESC/POS Thermal Printer werkt niet met stickers in Device Labeler. Werk Device Labeler bij of kies een doorlopende rol."
+      "message": "Deze versie van ESC/POS Thermal Printer werkt niet met stickers in Home Assistant Device Labeler. Werk Home Assistant Device Labeler bij of kies een doorlopende rol."
     },
     "printer_not_ready": {
       "message": "De printer is niet klaar. Controleer het papier en de klep, of laat hem afkoelen."
     },
     "printer_unreachable": {
       "message": "De verbinding met de printer is mislukt. Zet hem aan, sluit de app op je telefoon en controleer het label voordat je opnieuw print."
+    },
+    "printer_unsupported": {
+      "message": "Deze printer wordt nog niet ondersteund. Bekijk de lijst met printers in de documentatie."
+    }
+  },
+  "entity": {
+    "image": {
+      "last_label": {
+        "name": "Laatste label"
+      }
     }
   }
 }

@@ -2,27 +2,55 @@
   "config": {
     "step": {
       "user": {
-        "title": "Device Labeler",
+        "title": "Home Assistant Device Labeler",
         "data": {
           "printer": "Printer",
           "fields": "Fields on the label",
-          "qr": "QR code to the device page",
-          "base_url": "Home Assistant URL",
-          "shortener_url": "Shortener URL",
-          "shortener_token": "Shortener API token",
-          "label_length": "Label length if the roll is unknown",
-          "label_height": "Label height if the roll is unknown",
-          "fichero_height": "Fichero label height",
-          "fichero_paper": "Paper in the Fichero"
+          "qr": "QR code to the device page"
         },
         "data_description": {
-          "printer": "A Niimbot printer or an ESC/POS Thermal Printer (Fichero) device.",
-          "qr": "The full URL gives a very fine QR code. A shortener makes it easier to scan.",
-          "base_url": "Leave empty to use the external URL of Home Assistant.",
-          "shortener_url": "Optional. Your own Cloudflare Worker for short links.",
-          "label_length": "A Niimbot printer normally reads the size from the roll. This applies to rolls without a recognized chip.",
-          "fichero_height": "The width is always 48 mm.",
-          "fichero_paper": "Choose stickers to stop at the gap after each label. Enter the height of the sticker below."
+          "printer": "Used when you do not choose another printer next to the button.",
+          "fields": "The label shows only what the device has. Fewer fields give larger text.",
+          "qr": "The full URL gives a very fine QR code. A shortener makes it easier to scan."
+        },
+        "description": "Print a label with a QR code from any device page. Choose the default printer and what appears on the label. The label size and short links are below.",
+        "sections": {
+          "niimbot": {
+            "name": "Niimbot label size",
+            "description": "Only for rolls that the printer does not recognize. Otherwise the label follows the roll.",
+            "data": {
+              "label_length": "Width",
+              "label_height": "Height"
+            },
+            "data_description": {
+              "label_length": "For small printers such as the D110, enter the long side here."
+            }
+          },
+          "escpos": {
+            "name": "Fichero and ESC/POS paper",
+            "description": "For printers of the ESC/POS Thermal Printer integration.",
+            "data": {
+              "fichero_paper": "Paper",
+              "fichero_height": "Label height"
+            },
+            "data_description": {
+              "fichero_paper": "With separate stickers, the printer stops at the gap after each label. This works on LuckPrinter models such as the Fichero.",
+              "fichero_height": "The width follows from the printer: 48 mm on most models."
+            }
+          },
+          "links": {
+            "name": "QR code links",
+            "description": "Optional. A short link gives larger blocks that are easier to scan.",
+            "data": {
+              "base_url": "Home Assistant URL",
+              "shortener_url": "Shortener URL",
+              "shortener_token": "Shortener API token"
+            },
+            "data_description": {
+              "base_url": "Leave empty to use the external URL of Home Assistant.",
+              "shortener_url": "Optional. Your own Cloudflare Worker for short links."
+            }
+          }
         }
       }
     },
@@ -35,27 +63,55 @@
   "options": {
     "step": {
       "init": {
-        "title": "Device Labeler",
+        "title": "Home Assistant Device Labeler",
         "data": {
           "printer": "Printer",
           "fields": "Fields on the label",
-          "qr": "QR code to the device page",
-          "base_url": "Home Assistant URL",
-          "shortener_url": "Shortener URL",
-          "shortener_token": "Shortener API token",
-          "label_length": "Label length if the roll is unknown",
-          "label_height": "Label height if the roll is unknown",
-          "fichero_height": "Fichero label height",
-          "fichero_paper": "Paper in the Fichero"
+          "qr": "QR code to the device page"
         },
         "data_description": {
-          "printer": "A Niimbot printer or an ESC/POS Thermal Printer (Fichero) device.",
-          "qr": "The full URL gives a very fine QR code. A shortener makes it easier to scan.",
-          "base_url": "Leave empty to use the external URL of Home Assistant.",
-          "shortener_url": "Optional. Your own Cloudflare Worker for short links.",
-          "label_length": "A Niimbot printer normally reads the size from the roll. This applies to rolls without a recognized chip.",
-          "fichero_height": "The width is always 48 mm.",
-          "fichero_paper": "Choose stickers to stop at the gap after each label. Enter the height of the sticker below."
+          "printer": "Used when you do not choose another printer next to the button.",
+          "fields": "The label shows only what the device has. Fewer fields give larger text.",
+          "qr": "The full URL gives a very fine QR code. A shortener makes it easier to scan."
+        },
+        "description": "Print a label with a QR code from any device page. Choose the default printer and what appears on the label. The label size and short links are below.",
+        "sections": {
+          "niimbot": {
+            "name": "Niimbot label size",
+            "description": "Only for rolls that the printer does not recognize. Otherwise the label follows the roll.",
+            "data": {
+              "label_length": "Width",
+              "label_height": "Height"
+            },
+            "data_description": {
+              "label_length": "For small printers such as the D110, enter the long side here."
+            }
+          },
+          "escpos": {
+            "name": "Fichero and ESC/POS paper",
+            "description": "For printers of the ESC/POS Thermal Printer integration.",
+            "data": {
+              "fichero_paper": "Paper",
+              "fichero_height": "Label height"
+            },
+            "data_description": {
+              "fichero_paper": "With separate stickers, the printer stops at the gap after each label. This works on LuckPrinter models such as the Fichero.",
+              "fichero_height": "The width follows from the printer: 48 mm on most models."
+            }
+          },
+          "links": {
+            "name": "QR code links",
+            "description": "Optional. A short link gives larger blocks that are easier to scan.",
+            "data": {
+              "base_url": "Home Assistant URL",
+              "shortener_url": "Shortener URL",
+              "shortener_token": "Shortener API token"
+            },
+            "data_description": {
+              "base_url": "Leave empty to use the external URL of Home Assistant.",
+              "shortener_url": "Optional. Your own Cloudflare Worker for short links."
+            }
+          }
         }
       }
     },
@@ -106,10 +162,10 @@
   },
   "exceptions": {
     "printer_not_found": {
-      "message": "The label printer was not found. Check the printer in the Device Labeler settings."
+      "message": "The label printer was not found. Check the printer in the Home Assistant Device Labeler settings."
     },
     "not_loaded": {
-      "message": "Device Labeler is not set up."
+      "message": "Home Assistant Device Labeler is not set up."
     },
     "device_not_found": {
       "message": "Device {device_id} does not exist."
@@ -118,13 +174,23 @@
       "message": "None of the selected fields has a value for {name}."
     },
     "stickers_incompatible": {
-      "message": "This version of ESC/POS Thermal Printer does not work with stickers in Device Labeler. Update Device Labeler, or choose a continuous roll."
+      "message": "This version of ESC/POS Thermal Printer does not work with stickers in Home Assistant Device Labeler. Update Home Assistant Device Labeler, or choose a continuous roll."
     },
     "printer_not_ready": {
       "message": "The printer is not ready. Check the paper and the cover, or let it cool down."
     },
     "printer_unreachable": {
       "message": "The connection to the printer failed. Turn it on, close the app on your phone and check the label before you print again."
+    },
+    "printer_unsupported": {
+      "message": "This printer is not supported yet. See the list of printers in the documentation."
+    }
+  },
+  "entity": {
+    "image": {
+      "last_label": {
+        "name": "Last label"
+      }
     }
   }
 }
