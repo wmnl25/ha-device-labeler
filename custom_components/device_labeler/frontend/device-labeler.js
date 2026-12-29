@@ -35,7 +35,8 @@
     :host { position: fixed; z-index: 5; display: flex; gap: 8px;
       right: calc(16px + env(safe-area-inset-right));
       bottom: calc(16px + env(safe-area-inset-bottom)); font-family: var(--ha-font-family-body, Roboto, sans-serif); }
-    select { max-width: 180px; min-height: 40px; padding: 8px 12px; border-radius: 20px; font: 14px/20px inherit;
+    :host(.raised) { bottom: calc(80px + env(safe-area-inset-bottom)); }
+    select { max-width: 260px; min-height: 40px; padding: 8px 12px; border-radius: 20px; font: 14px/20px inherit;
       font-family: inherit; border: 1px solid var(--primary-color); cursor: pointer; text-overflow: ellipsis;
       background: var(--card-background-color, #fff); color: var(--primary-text-color); }
     select:focus-visible { outline: 2px solid var(--primary-text-color); outline-offset: 2px; }
@@ -158,6 +159,8 @@
   function update() {
     const device = deviceId();
     const existing = document.getElementById(ID);
+    // The button of the Chrome extension uses the same corner: stay above it.
+    existing?.classList.toggle("raised", !!document.getElementById("niimbot-ha-labeler-button"));
     if (existing && existing.dataset.device === device) return;
     existing?.remove();
     if (!device || !getHass()?.services?.device_labeler) return;
