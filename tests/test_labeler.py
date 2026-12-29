@@ -176,13 +176,19 @@ def escpos(monkeypatch):
 
     class Link:
         status = b"\x00"
+        fail_query = fail_write = 0
 
         async def query(self, command, accepts):
+            if Link.fail_query:
+                Link.fail_query -= 1
+                raise TimeoutError
             assert accepts(self.status)
             return self.status
 
         async def write(self, data):
             sent.append(data)
+            if Link.fail_write:
+                raise OSError
 
         async def request(self, command, accepts, timeout):
             sent.append(command)
@@ -240,3 +246,16 @@ def test_long_name_wraps():
     assert [line.text for line in wrapped] == ["Temperatuursensor", "café zolder", "0x1"]
     short = [Line("name", "Lamp hal"), Line("ieee", "0x1")]
     assert _wrap_name(short, 150, 96) == short
+
+
+async def test_stickers_reconnect_only_before_printing(hass, escpos, monkeypatch):
+    monkeypatch.setattr("custom_components.device_labeler.stickers._ATTEMPTS", 2)
+    device = await sticker_setup(hass)
+    escpos.link.fail_query = 1
+    await call(hass, device_id=device.id)
+    assert len(escpos.sent) == 8
+    escpos.sent.clear()
+    escpos.link.fail_write = 1
+    with pytest.raises(HomeAssistantError):
+        await call(hass, device_id=device.id)
+    assert len(escpos.sent) == 1

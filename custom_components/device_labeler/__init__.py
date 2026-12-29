@@ -107,10 +107,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 def _printer_entry(hass: HomeAssistant, printer_id: str) -> ConfigEntry:
     """Return the entry of the supported integration that owns the printer."""
     if printer := dr.async_get(hass).async_get(printer_id):
-        for entry_id in printer.config_entries:
-            entry = hass.config_entries.async_get_entry(entry_id)
-            if entry and entry.domain in PRINTER_DOMAINS:
-                return entry
+        # `config_entry_id` replaces `primary_config_entry` in newer versions.
+        entry_id = getattr(printer, "config_entry_id", None) or printer.primary_config_entry
+        entry = hass.config_entries.async_get_entry(entry_id) if entry_id else None
+        if entry and entry.domain in PRINTER_DOMAINS:
+            return entry
     raise ServiceValidationError(
         translation_domain=DOMAIN, translation_key="printer_not_found"
     )
